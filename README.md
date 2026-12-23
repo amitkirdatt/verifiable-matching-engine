@@ -2,50 +2,72 @@
 
 ## Summary
 
-- **What:** a single-market limit-order-book matching engine in Rust
-  whose results anyone can check by replaying the signed input log. A
-  learning and portfolio project: not production software, not
-  affiliated with any exchange, no TEE or real security guarantees.
-- **Three design decisions worth a look:**
-  1. *Signature checks are part of the replayed rules.* Which inputs
-     were accepted is part of what a replay proves, so the engine
-     verifies every signed order and cancel inside its deterministic
-     fold, not in a gateway in front of it.
-  2. *The verifier does not trust the engine.* `vme-verify` runs an
-     independent auditor, which rebuilds the market from the output
-     events alone and checks every event. It also encodes the signed
-     messages itself rather than calling the engine's encoder.
-  3. *Fills are confirmed, then finalized or rolled back one by one,*
-     as the tPlus docs describe. A rollback reverses that fill's
-     balances exactly; with the maker at fault the maker's order is
-     cancelled and the taker matched again. At every checkpoint, 2 of 3
-     root signers must sign a Merkle root over the whole state, pending
-     fills included. The tree is kept up to date as the state changes,
-     and a proof shows that one account, order or fill is, or is not,
-     under a signed root.
-- **How correctness is checked:**
-  - Lints ban floats, clock reads and randomly ordered hash maps.
-  - The auditor checks the invariants after every event of every
-    randomized log.
-  - Malformed and hostile bytes are fuzzed by randomized tests on
-    stable, and by three coverage-guided fuzz targets on nightly.
-  - A mutation script plants 159 known bugs, and the tests catch every
-    one.
-- **Performance:** [docs/benchmarks.md](docs/benchmarks.md) times the
-  signature check and matching separately. The Ed25519 check is most of
-  the cost of an order; matching is a small part of it. So replay and
-  the verifier check signatures on several threads, ahead of the
-  single-threaded matching, and the verifier rebuilds each committed
-  root on several threads too.
-- **Where to start reading:**
-  - [crates/engine/src/engine.rs](crates/engine/src/engine.rs):
-    `apply_checked` and `match_taker`, the matching rules.
-  - [crates/verifier/src/audit.rs](crates/verifier/src/audit.rs): the
-    independent model.
-  - [What this does NOT prove](#what-this-does-not-prove): the limits.
-- **Try it:** the commands under [Run a replay](#run-a-replay) build a
-  sample log, replay it, prove one account's balance, and verify the
-  whole log.
+A limit-order-book matching engine in Rust whose results anyone can
+check by replaying its signed input log. It follows the author's reading
+of the public tPlus docs. A learning and portfolio project: not
+production software, not affiliated with any exchange, no TEE or real
+security guarantees.
+
+**Why it matters for a venue.** Users do not have to trust the operator's
+word about a fill:
+
+- Every order and cancel is signed by its account, so the operator cannot
+  invent, alter or replay one.
+- The engine is deterministic: the same log always gives byte-identical
+  output, so anyone can recompute the results.
+- At every checkpoint, 2 of 3 independent signers sign a Merkle root over
+  the whole state. A user can prove that their balance, order or fill is,
+  or is not, under a signed root.
+- An independent verifier replays the log from scratch and checks every
+  event, every root and every signature.
+
+**Try it in two minutes** (after installing Rust):
+
+```
+mkdir -p out
+cargo run -q --example sample_log --features test-keys -- out/sample.vmei out/sample
+cargo run -q --bin vme -- replay out/sample.vmei out/sample.vmeo --text out/sample.txt
+cargo run -q --bin vme-verify -- out/sample.vmei out/sample-signer0.vmec \
+  out/sample-signer1.vmec --output out/sample.vmeo --no-pin
+```
+
+This writes a small signed sample market, replays it into a readable
+list of events (`out/sample.txt`), and verifies it. [Run a
+replay](#run-a-replay) has the full tour, including proofs.
+
+**Three design decisions worth a look:**
+
+1. *Signature checks are part of the replayed rules.* Which inputs were
+   accepted is part of what a replay proves, so the engine verifies every
+   signed order and cancel inside its deterministic loop, not in a
+   gateway in front of it.
+2. *The verifier does not trust the engine.* `vme-verify` runs an
+   independent auditor that rebuilds the market from the output events
+   alone and checks every event. It also encodes the signed messages
+   itself rather than calling the engine's encoder.
+3. *Fills are confirmed, then finalized or rolled back one by one,* as
+   the tPlus docs describe. A rollback reverses that fill's balances
+   exactly; with the maker at fault the maker's order is cancelled and
+   the taker matched again.
+
+**How correctness is checked:** lints ban floats, clock reads and
+randomly ordered hash maps; the auditor checks the invariants after every
+event of every randomized log; malformed and hostile bytes are fuzzed;
+and a mutation script plants 159 known bugs, all of which the tests
+catch.
+
+**Where to start reading:**
+
+- [crates/engine/src/engine.rs](crates/engine/src/engine.rs):
+  `apply_checked` and `match_taker`, the matching rules.
+- [crates/verifier/src/audit.rs](crates/verifier/src/audit.rs): the
+  independent model.
+- [Where the tPlus docs leave a rule open](#where-the-tplus-docs-leave-a-rule-open):
+  the choices this engine had to make.
+- [What this does NOT prove](#what-this-does-not-prove): the limits.
+- [docs/benchmarks.md](docs/benchmarks.md): the Ed25519 check is most of
+  the cost of an order, so replay checks signatures on several threads
+  ahead of the single-threaded matching.
 
 ## What this is
 
@@ -71,7 +93,8 @@ This is a learning and portfolio project. It is **not production software**,
 it is **not affiliated with any exchange**, and it makes **no real security
 or TEE guarantees**. The matching rules follow the author's reading of
 tPlus's public docs (docs.tplus.cx). Where the docs leave a detail open,
-the engine makes its own choice; the main differences are noted below.
+the engine makes its own choice: see "Where the tPlus docs leave a rule
+open".
 
 What the project does:
 
@@ -488,6 +511,39 @@ its logs with the test-only keys through its own `test-keys` feature,
 which a normal workspace build never turns on (`scripts/check.sh`
 checks this).
 
+## Where the tPlus docs leave a rule open
+
+The matching rules follow the public tPlus docs at docs.tplus.cx, as read
+in December 2026. Where the docs do not say how a rule works, this engine
+had to choose. "Not stated" means the docs are silent; it says nothing
+about how tPlus actually behaves.
+
+| Rule | The docs say | This engine |
+|---|---|---|
+| When a taker is cancelled after reverts | After "repeated reverts with no finalized fill in between"; no number | After `max_reverts` such reverts (a header setting, 1 to 255, default 3) |
+| Priority of a taker's re-matched quantity | Re-matched against remaining liquidity; priority and speed bump not stated | It gets a new priority and does not wait out the speed bump again |
+| What a taker at fault leaves in the book | The whole match is reverted; whether makers' orders come back is not stated | Only balances are reversed; the book stays as later inputs left it |
+| Who is at fault for a stale fill | Reverted if it reaches clearing more than 5 minutes after matching; the at-fault party is not named, and two pages differ | The engine reverts it, with the taker at fault |
+| Which position reduce-only checks | "Your current position"; whether confirmed but unfinalized fills count is not stated | They count |
+| What happens to a waiting order at release | Requests leave in arrival order; a re-check against the book and when time priority starts are not stated | Re-checked against the book at release; priority starts when it enters the book |
+| What a checkpoint commits to | Balances, inventories and nonces, signed; no Merkle root or proofs stated | A Merkle root over the whole state, with proofs of presence and absence |
+
+A few differences are deliberate rather than gaps in the docs:
+
+- Liquidation orders wait out the speed bump here, because the
+  liquidator is an operator-held key and gets no faster lane than users.
+- The speed bump is a fixed wait. In the docs an order also keeps waiting
+  while exempt requests and cancels are still arriving.
+- Self-trade prevention is judged per account, not per signer, and an IOC
+  that meets only its own orders ends cancelled rather than rejected.
+- Each fill is finalized on its own; the docs finalize a match's valid
+  fills together.
+- Rate limits: the docs limit requests per second at the gateway. This
+  engine instead caps recent signed inputs per account inside the replayed
+  rules, so the cap itself is checkable.
+- Not built: market orders, GTD, fill-or-kill, replace and amend, trigger
+  orders and sync quotes.
+
 ## What this does NOT prove
 
 Replaying the same input log gives byte-identical output,
@@ -633,12 +689,9 @@ This project does **not** show:
   share, or in the leaf encoding and tree (which the verifier recomputes
   with engine code), would appear in both.
 - **That the matching rules match tPlus or any real venue.** They are a
-  model of the author's reading of tPlus's public docs. Rollback per fill follows the docs, but where
-  they leave details open (how many reverts in a row cancel a taker,
-  the priority of restored lots, what a taker at fault leaves in the
-  book, who reverts a stale fill, what becomes of lots given back to a
-  cancelled taker) the choices here are guesses, and there are other
-  smaller differences.
+  model of the author's reading of tPlus's public docs. Where the docs
+  leave a rule open, the choice here is a guess; "Where the tPlus docs
+  leave a rule open" lists them and the deliberate differences.
 - **That resting orders cannot react during the bump.** Resting makers
   see a new order only after it is in the log, but they can cancel
   while it waits out the bump, before it matches. This is a property of
