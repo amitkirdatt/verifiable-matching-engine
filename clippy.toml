@@ -1,0 +1,18 @@
+# Bans clock reads and randomly ordered hash collections.
+
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "engine time comes only from input events" },
+  { path = "std::time::Instant::now", reason = "engine time comes only from input events" },
+]
+
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "iteration order is nondeterministic; use BTreeMap or sort" },
+  { path = "std::collections::HashSet", reason = "iteration order is nondeterministic; use BTreeSet or sort" },
+  { path = "std::collections::hash_map::RandomState", reason = "randomized hashing is nondeterministic" },
+]
+
+# Tests may unwrap, panic and index.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true

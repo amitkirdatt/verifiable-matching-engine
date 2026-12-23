@@ -1,0 +1,43 @@
+# Coverage-guided fuzzing with cargo-fuzz on nightly; run by scripts/fuzz.sh.
+[package]
+name = "vme-fuzz-targets"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+vme-fuzz = { path = "../crates/fuzz", features = ["test-keys"] }
+
+# Its own workspace, outside the stable build.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "decode"
+path = "fuzz_targets/decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "replay_bytes"
+path = "fuzz_targets/replay_bytes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ops"
+path = "fuzz_targets/ops.rs"
+test = false
+doc = false
+bench = false
+
+# Overflow checks and debug assertions on, as in the stable builds.
+[profile.release]
+overflow-checks = true
+debug-assertions = true

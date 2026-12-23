@@ -1,0 +1,33 @@
+[package]
+name = "vme-bench"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Benchmarks for vme-engine and vme-verifier (learning project; not production)"
+
+[lints]
+workspace = true
+
+# Enables the engine's TEST ONLY keys for this crate only;
+# scripts/no_test_keys_in_ship.sh checks they stay out of vme and vme-verify.
+[features]
+test-keys = ["dep:vme-engine", "vme-engine/test-keys", "dep:vme-verifier", "dep:ed25519-dalek"]
+
+[[bin]]
+name = "vme-bench"
+required-features = ["test-keys"]
+
+[dependencies]
+# The engine to time.
+vme-engine = { path = "../engine", optional = true }
+# The verifier, for verify throughput.
+vme-verifier = { path = "../verifier", optional = true }
+# The signature check timed on its own.
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "zeroize"], optional = true }
+
+[dev-dependencies]
+vme-verifier = { path = "../verifier" }
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "zeroize"] }
+# Unit tests sign logs too.
+vme-engine = { path = "../engine", features = ["test-keys"] }

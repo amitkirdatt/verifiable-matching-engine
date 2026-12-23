@@ -1,0 +1,22 @@
+# date (UTC): 2026-12-23
+# rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+# machine: Darwin x86_64, Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz, 12 logical CPUs, 16 GiB
+# command: vme-bench run out/bench-run
+# build: release (overflow checks on, as in Cargo.toml)
+# workload: synthetic market, workload RNG seed 20261220 (not a key), 100000 inputs
+# clock read pair: p50 35 ns (included in every sample)
+# threads: 12 (signature checks in replay and vme-verify; root rebuild)
+# commit: books of [100, 1000, 10000, 60000] resting orders from 64 accounts, 30 checkpoints each, 10 new resting orders (no fills) before each; kept tree as replay keeps it, rebuilt from every leaf as vme-verify does on top
+resting_orders,seen_entries,leaves,part,samples,p50_ns,p90_ns,p99_ns,p999_ns,max_ns
+100,100,885,Checkpoint apply,30,108,112,n/a,n/a,117
+100,100,885,commit root (kept tree),30,257907,285551,n/a,n/a,392867
+100,100,885,commit root (rebuilt),30,933832,1217299,n/a,n/a,1319126
+1000,1000,2685,Checkpoint apply,30,114,124,n/a,n/a,140
+1000,1000,2685,commit root (kept tree),30,325189,348325,n/a,n/a,377627
+1000,1000,2685,commit root (rebuilt),30,3027084,3244887,n/a,n/a,3299701
+10000,10000,20685,Checkpoint apply,30,122,159,n/a,n/a,211
+10000,10000,20685,commit root (kept tree),30,438552,468322,n/a,n/a,479587
+10000,10000,20685,commit root (rebuilt),30,11903788,12096761,n/a,n/a,13297110
+60000,60000,120685,Checkpoint apply,30,226,242,n/a,n/a,615
+60000,60000,120685,commit root (kept tree),30,553005,577555,n/a,n/a,750909
+60000,60000,120685,commit root (rebuilt),30,73919020,76585333,n/a,n/a,92628575

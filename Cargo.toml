@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = ["crates/engine", "crates/verifier", "crates/bench", "crates/fuzz"]
+
+[workspace.package]
+edition = "2021"
+publish = false
+rust-version = "1.100"
+# License: none; the repo is private.
+
+# Lints every crate inherits via `[lints] workspace = true`.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# Determinism: no floating point.
+float_arithmetic = "deny"
+float_cmp = "deny"
+cast_precision_loss = "deny"
+# No panics on input.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+# No silently truncating or sign-changing casts.
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_sign_loss = "deny"
+
+# Limited debug info.
+[profile.dev]
+debug = 1
+
+# Optimize dependencies, not the workspace crates, in dev and test builds.
+[profile.dev.package."*"]
+opt-level = 3
+
+# Release builds also panic on overflow.
+[profile.release]
+overflow-checks = true

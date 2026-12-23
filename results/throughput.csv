@@ -1,0 +1,11 @@
+# date (UTC): 2026-12-23
+# rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+# machine: Darwin x86_64, Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz, 12 logical CPUs, 16 GiB
+# command: vme-bench run out/bench-run
+# build: release (overflow checks on, as in Cargo.toml)
+# workload: synthetic market, workload RNG seed 20261220 (not a key), 100000 inputs
+# clock read pair: p50 35 ns (included in every sample)
+# threads: 12 (signature checks in replay and vme-verify; root rebuild)
+what,inputs,runs,inputs_per_sec,median_ns
+replay,100000,3,26857,3723345220
+vme-verify checks (2 commit logs; output log; pinned keys),100000,3,5529,18085367862

@@ -1,0 +1,22 @@
+[package]
+name = "vme-verifier"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Independent replay verifier for vme-engine logs (learning project; not production)"
+
+[lints]
+workspace = true
+
+[dependencies]
+# Replays with the engine through its public API only.
+vme-engine = { path = "../engine" }
+# Ed25519 `verify_strict` for orders and commits.
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["fast", "zeroize"] }
+
+[dev-dependencies]
+# TEST ONLY keys from public seeds, to sign test logs and commits.
+vme-engine = { path = "../engine", features = ["test-keys"] }
+# Randomized input tests.
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }

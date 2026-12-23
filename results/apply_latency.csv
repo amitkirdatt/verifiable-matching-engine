@@ -1,0 +1,19 @@
+# date (UTC): 2026-12-23
+# rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+# machine: Darwin x86_64, Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz, 12 logical CPUs, 16 GiB
+# command: vme-bench run out/bench-run
+# build: release (overflow checks on, as in Cargo.toml)
+# workload: synthetic market, workload RNG seed 20261220 (not a key), 100000 inputs
+# clock read pair: p50 35 ns (included in every sample)
+# threads: 12 (signature checks in replay and vme-verify; root rebuild)
+operation,samples,p50_ns,p90_ns,p99_ns,p999_ns,max_ns
+cancel,18016,35498,37299,74307,109032,230594
+checkpoint,366,112,173,249,n/a,543
+finalize,25364,456,710,1052,14054,271986
+new order: cancelled unfilled,5108,35246,37004,72383,103467,122530
+new order: refused (PostOnlyWouldCross),246,35174,37022,80949,n/a,108716
+new order: rests,36345,35565,37431,79745,115936,2355204
+new order: self-trade cancel,64,35245,37721,n/a,n/a,107100
+new order: trades at 1 price,9201,35959,38068,79052,110915,164385
+new order: trades at 2+ prices,4234,36908,39338,78300,115088,157963
+rollback,1056,988,1939,4462,19033,21923

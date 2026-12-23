@@ -1,0 +1,23 @@
+[package]
+name = "vme-fuzz"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Fuzz checks for vme-engine and vme-verifier, run by fuzz/ (learning project; not production)"
+
+[lints]
+workspace = true
+
+# Enables the engine's TEST ONLY keys for this crate only;
+# scripts/no_test_keys_in_ship.sh checks they stay out of vme and vme-verify.
+[features]
+test-keys = ["dep:vme-engine", "vme-engine/test-keys", "dep:vme-verifier"]
+
+[dependencies]
+vme-engine = { path = "../engine", optional = true }
+vme-verifier = { path = "../verifier", optional = true }
+
+[dev-dependencies]
+vme-engine = { path = "../engine", features = ["test-keys"] }
+vme-verifier = { path = "../verifier" }

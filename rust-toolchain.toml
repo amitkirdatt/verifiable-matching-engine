@@ -1,0 +1,5 @@
+# Pinned exact stable version.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

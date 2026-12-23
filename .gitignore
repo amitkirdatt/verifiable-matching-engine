@@ -1,0 +1,35 @@
+# Build output (single shared workspace target dir)
+/target/
+
+# Local logs and scratch output from scripts/ and tools; never committed
+/out/
+
+# Key material: never commit private keys (design_notes D-008)
+*.key
+*.pem
+*.secret
+*.sk
+*.seed
+.env
+/keys/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Claude Code files, kept local
+/.claude/
+/CLAUDE.md
+
+# Kept local, not published
+/docs/*
+!/docs/benchmarks.md
+
+# cargo-fuzz build output, corpora and crash inputs (scripts/fuzz.sh)
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+/fuzz/coverage/
