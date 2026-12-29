@@ -25,8 +25,11 @@ word about a fill:
 
 ```
 mkdir -p out
+# Write a small signed input log and each signer's signed commit log
 cargo run -q --example sample_log --features test-keys -- out/sample.vmei out/sample
+# Replay it into an output log and a readable list of events
 cargo run -q --bin vme -- replay out/sample.vmei out/sample.vmeo --text out/sample.txt
+# Replay from scratch and check the outputs and the signed roots
 cargo run -q --bin vme-verify -- out/sample.vmei out/sample-signer0.vmec \
   out/sample-signer1.vmec --output out/sample.vmeo --no-pin
 ```
@@ -264,24 +267,47 @@ crates.
 
 ```
 mkdir -p out
+# Write the sample input log, signed commit logs and SIMULATED quotes
 cargo run -q --example sample_log --features test-keys -- out/sample.vmei out/sample
+
+# Replay it into an output log and a readable list of events
 cargo run -q --bin vme -- replay out/sample.vmei out/sample.vmeo --text out/sample.txt
+
+# Replay again and check the output is identical, byte for byte
 cargo run -q --bin vme -- replay out/sample.vmei out/again.vmeo --expect out/sample.vmeo
+
+# Prove account 4's balances at the commit after input 8
 cargo run -q --bin vme -- prove out/sample.vmei 8 account 4 out/account4.vmep
+
+# The three root signers' public keys, and the SIMULATED vendor's
 PIN=43675d1452228913f7dfbe5c7554dd17240a574bf96a00bb631c009834d6ab11,43978b7578faf6637796d9d16a5837bb747363e9d600afc3c9a61a0073741577,da3070680690bd7d785c7ca4bbdf239449cf1f2a4cb6237f89cff53f06aca341
 VENDOR=2d4a89c2676cd0731178f6695d7b9a8dda2be272941ce9ccd0c37ab2fa544aeb
+
+# Check the proof against a root signed by 2 of the 3 signers
 cargo run -q --bin vme -- check-proof out/sample.vmei out/account4.vmep \
   out/sample-signer0.vmec out/sample-signer1.vmec --signers $PIN
+
+# Prove whether fill 2 is pending at the commit after input 10
 cargo run -q --bin vme -- prove out/sample.vmei 10 fill 2 out/fill2.vmep
+
+# Check it with signers 0 and 2, and the SIMULATED allow-list
 cargo run -q --bin vme -- check-proof out/sample.vmei out/fill2.vmep \
   out/sample-signer0.vmec out/sample-signer2.vmec --signers $PIN \
   --sim-quotes out/sample.vmeq --sim-allow-list out/sample-allow.txt --sim-vendor-key $VENDOR
+
+# Prove whether account 2's client order id 5 is in the replay window now
 cargo run -q --bin vme -- prove out/sample.vmei latest seen 2 orders 5 out/seen.vmep
+
+# Check it
 cargo run -q --bin vme -- check-proof out/sample.vmei out/seen.vmep \
   out/sample-signer0.vmec out/sample-signer1.vmec --signers $PIN
+
+# Verify the whole log from scratch; every check goes to out/verify.txt
 cargo run -q --bin vme-verify -- out/sample.vmei out/sample-signer0.vmec out/sample-signer1.vmec \
   --output out/sample.vmeo --report out/verify.txt --signers $PIN \
   --sim-quotes out/sample.vmeq --sim-allow-list out/sample-allow.txt --sim-vendor-key $VENDOR
+
+# Print the SIMULATED measurement of the stand-in build file
 cargo run -q --bin vme -- sim-measure out/sample-build.txt
 ```
 
