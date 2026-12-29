@@ -25,10 +25,13 @@ word about a fill:
 
 ```
 mkdir -p out
+
 # Write a small signed input log and each signer's signed commit log
 cargo run -q --example sample_log --features test-keys -- out/sample.vmei out/sample
+
 # Replay it into an output log and a readable list of events
 cargo run -q --bin vme -- replay out/sample.vmei out/sample.vmeo --text out/sample.txt
+
 # Replay from scratch and check the outputs and the signed roots
 cargo run -q --bin vme-verify -- out/sample.vmei out/sample-signer0.vmec \
   out/sample-signer1.vmec --output out/sample.vmeo --no-pin
